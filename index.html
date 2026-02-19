@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe Pro</title>
+
+<style>
+
+/* ---------- THEME COLORS ---------- */
+
+:root{
+  --card:#1e293b;
+  --text:white;
+  --accent:#22c55e;
+}
+
+/* LIGHT MODE VARIABLES */
+body.light{
+  --card:white;
+  --text:#111;
+
+  background:
+    linear-gradient(rgba(255,255,255,0.6), rgba(255, 255, 255, 0.6)),
+    url("https://i.pinimg.com/736x/96/c7/8f/96c78f998187d585561ae5d0721bd273.jpg")
+    center/cover no-repeat fixed;
+}
+
+
+body{
+  margin:0;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-family:system-ui;
+  color:var(--text);
+  transition:.3s;
+
+  background:
+    linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)),
+    url("https://i.pinimg.com/736x/34/3d/af/343daf1f58cf1c1942aa0f6c1a44fb91.jpg")
+    center/cover no-repeat fixed;
+}
+
+
+.container{
+  text-align:center;
+  background:rgba(0,0,0,0.35);
+  padding:25px;
+  border-radius:18px;
+  backdrop-filter:blur(12px);
+}
+
+
+.board{
+  position:relative;
+  display:grid;
+  grid-template-columns:repeat(3,110px);
+  gap:10px;
+  margin:20px auto;
+}
+
+.cell{
+  width:110px;
+  height:110px;
+  background:var(--card);
+  border-radius:14px;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-size:42px;
+  cursor:pointer;
+  transition:.25s;
+}
+
+.cell:hover{
+  transform:scale(1.05);
+}
+
+.status{
+  margin-top:10px;
+  font-size:18px;
+}
+
+
+button{
+  margin:6px;
+  padding:10px 16px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+  background:var(--accent);
+  color:white;
+  font-size:14px;
+  transition:.2s;
+}
+
+button:hover{
+  transform:scale(1.05);
+}
+
+
+.win-line{
+  position:absolute;
+  height:6px;
+  background:var(--accent);
+  border-radius:10px;
+  transform-origin:left;
+  transform:scaleX(0);
+  animation:draw .5s forwards;
+}
+
+@keyframes draw{
+  to{ transform:scaleX(1); }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🎮 Tic Tac Toe</h1>
+
+<div id="status" class="status">
+Player X's Turn
+</div>
+
+<div class="board" id="board"></div>
+
+<button onclick="resetGame()">Restart</button>
+<button onclick="toggleTheme()">🌈 Toggle Theme</button>
+
+</div>
+
+<script>
+
+const board=document.getElementById("board");
+const statusText=document.getElementById("status");
+
+let cells=[];
+let currentPlayer="X";
+let active=true;
+
+const wins=[
+[0,1,2],
+[3,4,5],
+[6,7,8],
+[0,3,6],
+[1,4,7],
+[2,5,8],
+[0,4,8],
+[2,4,6]
+];
+
+
+function createBoard(){
+  board.innerHTML="";
+  cells=[];
+
+  for(let i=0;i<9;i++){
+    const cell=document.createElement("div");
+    cell.className="cell";
+    cell.addEventListener("click",()=>move(i));
+    board.appendChild(cell);
+    cells.push(cell);
+  }
+}
+
+/* ---------- MOVE ---------- */
+
+function move(i){
+  if(!active || cells[i].textContent!=="") return;
+
+  cells[i].textContent=currentPlayer;
+
+  const combo=checkWinner();
+
+  if(combo){
+    drawWinLine(combo);
+    statusText.textContent=`Player ${currentPlayer} Wins! 🎉`;
+    active=false;
+    return;
+  }
+
+  if(cells.every(c=>c.textContent!=="")){
+    statusText.textContent="Draw 🤝";
+    active=false;
+    return;
+  }
+
+  currentPlayer=currentPlayer==="X"?"O":"X";
+  statusText.textContent=`Player ${currentPlayer}'s Turn`;
+}
+
+
+function checkWinner(){
+  for(const combo of wins){
+    if(combo.every(i=>cells[i].textContent===currentPlayer)){
+      return combo;
+    }
+  }
+  return null;
+}
+
+
+function drawWinLine(combo){
+
+  const old=document.querySelector(".win-line");
+  if(old) old.remove();
+
+  const line=document.createElement("div");
+  line.className="win-line";
+
+  const map={
+    "0,1,2":[10,60,340,0],
+    "3,4,5":[10,180,340,0],
+    "6,7,8":[10,300,340,0],
+
+    "0,3,6":[60,10,340,90],
+    "1,4,7":[180,10,340,90],
+    "2,5,8":[300,10,340,90],
+
+    "0,4,8":[20,20,470,45],
+    "2,4,6":[320,20,470,-45]
+  };
+
+  const key=combo.toString();
+  const [left,top,width,rotate]=map[key];
+
+  line.style.left=left+"px";
+  line.style.top=top+"px";
+  line.style.width=width+"px";
+  line.style.transform=`rotate(${rotate}deg) scaleX(0)`;
+
+  board.appendChild(line);
+}
+
+
+function resetGame(){
+  currentPlayer="X";
+  active=true;
+  statusText.textContent="Player X's Turn";
+  createBoard();
+
+  const line=document.querySelector(".win-line");
+  if(line) line.remove();
+}
+
+
+function toggleTheme(){
+  document.body.classList.toggle("light");
+}
+
+createBoard();
+
+</script>
+
+</body>
+</html>
